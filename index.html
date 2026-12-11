@@ -14,6 +14,9 @@
 <link rel="apple-touch-icon" href="./icono.jpg">
 <link rel="apple-touch-icon" sizes="180x180" href="./icono.jpg">
 <title>Mis cuadernos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
 /* Misma estructura PWA que el juego Exploradores del espacio (un solo HTML). */
 (function () {
@@ -43,9 +46,40 @@
 #page-stage #c{width:100%;max-width:none;display:block}
 #page-stage #live{position:absolute;inset:0;width:100%;height:100%;max-width:none;
   background:transparent;pointer-events:none;box-shadow:none;touch-action:none}
+/* Modo lectura: dedo o lápiz desplazan la hoja sin crear tinta. */
+#desk.reading, #desk.reading #page-stage, #desk.reading canvas{cursor:grab;touch-action:none}
+#desk.reading:active{cursor:grabbing}
+#palm.active{color:#1b62b1;background:#e9f2ff}
+/* Panel de IA: solo se muestra al pulsar el icono correspondiente. */
+.ai-dialog{padding:0;width:min(700px,94vw);max-width:94vw;max-height:min(91dvh,900px);overflow:auto;
+  border:1px solid #e3e5e8;border-radius:18px;background:#fff;color:#26303a;
+  box-shadow:0 15px 65px #0004;font:15px system-ui,-apple-system,sans-serif}
+.ai-dialog::backdrop{background:rgba(25,29,34,.42)}
+.ai-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid #e5e7eb}
+.ai-head strong{font-size:18px}.ai-head small{display:block;color:#718096;font-size:12px;margin-top:3px}
+.ai-head button,.ai-quiet{background:#f3f4f6;border-radius:9px;padding:8px 12px}
+.ai-body{padding:18px 20px 20px}.ai-body label{display:block;font-weight:550;margin-bottom:6px}
+.ai-body input[type=password],.ai-body textarea{display:block;width:100%;min-height:42px;padding:12px;
+  border:1px solid #cbd5e1;border-radius:11px;background:#fff;font:inherit;color:inherit;margin:8px 0 12px;outline:none}
+.ai-body textarea:focus,.ai-body input:focus{border-color:#427cde;box-shadow:0 0 0 3px #427cde22}
+.ai-body textarea{resize:vertical;min-height:100px;max-height:270px}
+.ai-body .ai-check{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:400;line-height:1.4}
+.ai-check input{width:17px;height:17px;flex:none;margin:0;padding:0}
+.ai-muted{font-size:12px;color:#64748b;line-height:1.5;margin:8px 0 13px}
+.ai-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.ai-primary{background:#315e49!important;color:white!important;padding:11px 17px}
+.ai-actions button:disabled{opacity:.42;cursor:not-allowed}
+.ai-result{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #e2e8f0;background:#f8fafc;
+  border-radius:13px;padding:15px;min-height:90px;max-height:36dvh;overflow:auto;line-height:1.55;user-select:text;-webkit-user-select:text}
+.ai-status{font-size:12px;min-height:18px;color:#64748b;margin:10px 0}
+.ai-status.error{color:#ac3131}.ai-preview{font-family:'Caveat','Segoe Print','Comic Sans MS',cursive;font-size:24px;line-height:1}
+.ai-shortcuts{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}.ai-shortcuts button{background:#f3f5f8;padding:8px 11px;font-size:13px}
+.ai-topright{display:flex;gap:6px;align-items:center}
+.ai-hide[hidden]{display:none!important}
+@media(max-width:600px){.ai-head,.ai-body{padding:13px}.ai-dialog{width:96vw;max-width:96vw}.ai-result{max-height:29dvh}}
 </style>
 </head>
-<body><section id="home"><header><b>Mis cuadernos</b><button id="btn-install-pwa" class="primary" type="button" hidden aria-label="Instalar NotesFer como aplicación">📲 Instalar app</button><button class="primary" onclick="dlg.showModal()">＋ Nuevo</button></header><main id="library"><h1>Biblioteca</h1><div class="books" id="books"></div></main></section><section id="editor"><div class="notebar"><div><button  title="Biblioteca" aria-label="Biblioteca" onclick="closeBook()"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><button  title="Nueva página" aria-label="Nueva página" onclick="newPage()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button  title="Deshacer" aria-label="Deshacer" onclick="undo()"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/></svg></button><button  title="Rehacer" aria-label="Rehacer" onclick="redo()"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5m5-5H10a6 6 0 0 0 0 12"/></svg></button></div><div><button id="tb-pen" title="Bolígrafo" aria-label="Bolígrafo" onclick="openPanel('pen',this)"><svg viewBox="0 0 24 24"><path d="M8 3h8v12l-4 6-4-6zM8 15h8"/></svg></button><button id="tb-marker" title="Resaltador" aria-label="Resaltador" onclick="openPanel('marker',this)"><svg viewBox="0 0 24 24"><path d="M8 3h8l2 12-6 6-6-6zM7 15h10"/></svg></button><button id="tb-erase" title="Borrador" aria-label="Borrador" onclick="openPanel('erase',this)"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7zM7 16h10"/></svg></button><button id="tb-shape" title="Figuras" aria-label="Figuras" onclick="openPanel('shape',this)"><svg viewBox="0 0 24 24"><path d="M11 3h10v10M17 13a7 7 0 1 1-14 0 7 7 0 0 1 14 0"/></svg></button><button  title="Texto" aria-label="Texto" onclick="addText()"><svg viewBox="0 0 24 24"><path d="M5 4h14M12 4v17"/></svg></button><button id="palm" title="Solo lápiz" aria-label="Solo lápiz" onclick="togglePalm()"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M8 15l7-9 3 2-7 9z"/></svg></button></div><div><button  title="Exportar PDF" aria-label="Exportar PDF" onclick="printBook()"><svg viewBox="0 0 24 24"><path d="M7 12l10-6M7 12l10 6M7 12a2 2 0 1 0-4 0 2 2 0 0 0 4 0M21 5a2 2 0 1 0-4 0 2 2 0 0 0 4 0M21 19a2 2 0 1 0-4 0 2 2 0 0 0 4 0"/></svg></button><button  title="Páginas" aria-label="Páginas" onclick="openPanel('pages',this)"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button  title="Más" aria-label="Más" onclick="openPanel('more',this)"><svg viewBox="0 0 24 24"><path d="M12 4v1m0 6v1m0 6v1"/></svg></button></div></div><div id="panel" hidden></div><div hidden><span id="title"></span><span id="status"></span><input id="color" type="color" value="#17283e"><input id="width" type="range" min="1" max="35" value="4"><input type="file" id="img" accept="image/*"><select id="paper" onchange="changePaper()"><option value="blank">Blanco</option><option value="ruled">Rayado</option><option value="grid">Cuadrícula</option><option value="dots">Puntos</option></select></div><div id="desk"><div id="page-stage"><canvas id="c" width="1800" height="2400"></canvas><canvas id="live" width="1800" height="2400" aria-hidden="true"></canvas></div></div><footer><button onclick="page(-1)">‹</button><span id="counter"></span><button onclick="page(1)">›</button><button onclick="newPage()">＋ Página</button><button onclick="deletePage()">Eliminar</button></footer></section><script>
+<body><section id="home"><header><b>Mis cuadernos</b><button id="btn-install-pwa" class="primary" type="button" hidden aria-label="Instalar NotesFer como aplicación">📲 Instalar app</button><button class="primary" onclick="dlg.showModal()">＋ Nuevo</button></header><main id="library"><h1>Biblioteca</h1><div class="books" id="books"></div></main></section><section id="editor"><div class="notebar"><div><button  title="Biblioteca" aria-label="Biblioteca" onclick="closeBook()"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><button  title="Nueva página" aria-label="Nueva página" onclick="newPage()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button  title="Deshacer" aria-label="Deshacer" onclick="undo()"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/></svg></button><button  title="Rehacer" aria-label="Rehacer" onclick="redo()"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5m5-5H10a6 6 0 0 0 0 12"/></svg></button></div><div><button id="tb-pen" title="Bolígrafo" aria-label="Bolígrafo" onclick="openPanel('pen',this)"><svg viewBox="0 0 24 24"><path d="M8 3h8v12l-4 6-4-6zM8 15h8"/></svg></button><button id="tb-marker" title="Resaltador" aria-label="Resaltador" onclick="openPanel('marker',this)"><svg viewBox="0 0 24 24"><path d="M8 3h8l2 12-6 6-6-6zM7 15h10"/></svg></button><button id="tb-erase" title="Borrador" aria-label="Borrador" onclick="openPanel('erase',this)"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7zM7 16h10"/></svg></button><button id="tb-shape" title="Figuras" aria-label="Figuras" onclick="openPanel('shape',this)"><svg viewBox="0 0 24 24"><path d="M11 3h10v10M17 13a7 7 0 1 1-14 0 7 7 0 0 1 14 0"/></svg></button><button  title="Texto" aria-label="Texto" onclick="addText()"><svg viewBox="0 0 24 24"><path d="M5 4h14M12 4v17"/></svg></button><button id="palm" title="Modo lectura" aria-label="Activar o desactivar modo lectura" onclick="togglePalm()"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M8 15l7-9 3 2-7 9z"/></svg></button></div><div><button id="tb-ai" title="Asistente IA de Groq" aria-label="Abrir asistente de IA" onclick="openAI()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 20v2"/><text x="12" y="15" text-anchor="middle" fill="currentColor" stroke="none" font-size="10" font-weight="650">IA</text></svg></button><button  title="Exportar PDF" aria-label="Exportar PDF" onclick="printBook()"><svg viewBox="0 0 24 24"><path d="M7 12l10-6M7 12l10 6M7 12a2 2 0 1 0-4 0 2 2 0 0 0 4 0M21 5a2 2 0 1 0-4 0 2 2 0 0 0 4 0M21 19a2 2 0 1 0-4 0 2 2 0 0 0 4 0"/></svg></button><button  title="Páginas" aria-label="Páginas" onclick="openPanel('pages',this)"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button  title="Más" aria-label="Más" onclick="openPanel('more',this)"><svg viewBox="0 0 24 24"><path d="M12 4v1m0 6v1m0 6v1"/></svg></button></div></div><div id="panel" hidden></div><div hidden><span id="title"></span><span id="status"></span><input id="color" type="color" value="#17283e"><input id="width" type="range" min="1" max="35" value="4"><input type="file" id="img" accept="image/*"><select id="paper" onchange="changePaper()"><option value="blank">Blanco</option><option value="ruled">Rayado</option><option value="grid">Cuadrícula</option><option value="dots">Puntos</option></select></div><div id="desk"><div id="page-stage"><canvas id="c" width="1800" height="2400"></canvas><canvas id="live" width="1800" height="2400" aria-hidden="true"></canvas></div></div><footer><button onclick="page(-1)">‹</button><span id="counter"></span><button onclick="page(1)">›</button><button onclick="newPage()">＋ Página</button><button onclick="deletePage()">Eliminar</button></footer></section><script>
 /* Instalación nativa Android: mismo flujo que City Hole 3D. La opción se
    muestra únicamente si el navegador permite instalar la PWA. */
 (function () {
@@ -79,7 +113,33 @@
         if (isStandalone()) hideInstall();
     });
 })();
-</script><dialog id="dlg"><h2>Nuevo cuaderno</h2><input id="nameInput" placeholder="Nombre del cuaderno"><select id="coverColor"><option value="#315e49">Verde bosque</option><option value="#334d75">Azul marino</option><option value="#a45c58">Terracota</option><option value="#65547e">Violeta</option><option value="#393939">Negro</option></select><button onclick="dlg.close()">Cancelar</button> <button class="primary" onclick="createBook()">Crear</button></dialog><script>
+</script><dialog id="dlg"><h2>Nuevo cuaderno</h2><input id="nameInput" placeholder="Nombre del cuaderno"><select id="coverColor"><option value="#315e49">Verde bosque</option><option value="#334d75">Azul marino</option><option value="#a45c58">Terracota</option><option value="#65547e">Violeta</option><option value="#393939">Negro</option></select><button onclick="dlg.close()">Cancelar</button> <button class="primary" onclick="createBook()">Crear</button></dialog>
+<dialog id="aiDialog" class="ai-dialog" aria-label="Asistente de inteligencia artificial">
+  <div class="ai-head">
+    <div><strong>✦ Asistente IA</strong><small>Groq · openai/gpt-oss-120b</small></div>
+    <div class="ai-topright"><button type="button" class="ai-quiet" onclick="showAIKeys()" title="Configurar clave">⚙</button><button type="button" aria-label="Cerrar" onclick="closeAI()">✕</button></div>
+  </div>
+  <div class="ai-body">
+    <section id="aiSetup" class="ai-hide" hidden>
+      <label for="aiKeyInput">Tu API Key de Groq</label>
+      <input id="aiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_..." />
+      <label class="ai-check"><input type="checkbox" id="aiRemember"/> Recordar la clave en este dispositivo</label>
+      <p class="ai-muted">La clave no se incluye en el HTML ni se publica en GitHub. Si marcas recordar, quedará en el almacenamiento de este navegador: úsalo solo en un dispositivo privado.</p>
+      <div class="ai-actions"><button class="ai-primary" type="button" onclick="saveAIKey()">Guardar y continuar</button><button class="ai-quiet" type="button" onclick="forgetAIKey()">Olvidar clave guardada</button></div>
+    </section>
+    <section id="aiChat" class="ai-hide" hidden>
+      <label for="aiQuestion">¿Qué quieres preguntarle a la IA?</label>
+      <textarea id="aiQuestion" rows="4" maxlength="12000" placeholder="Ejemplo: Explícame de forma sencilla qué es la fotosíntesis."></textarea>
+      <div class="ai-shortcuts"><button type="button" onclick="setAIQuestion('Explica con palabras sencillas: ')">Explicar</button><button type="button" onclick="setAIQuestion('Redacta apuntes claros y ordenados sobre: ')">Generar apuntes</button><button type="button" onclick="setAIQuestion('Resume de forma breve: ')">Resumir</button><button type="button" onclick="setAIQuestion('Traduce al español el siguiente texto: ')">Traducir</button></div>
+      <div class="ai-actions"><button id="aiAsk" type="button" class="ai-primary" onclick="askGroq()">✦ Preguntar</button><button class="ai-quiet" type="button" onclick="document.getElementById('aiQuestion').value='';document.getElementById('aiQuestion').focus()">Limpiar pregunta</button></div>
+      <div id="aiStatus" class="ai-status" role="status" aria-live="polite"></div>
+      <label for="aiAnswer">Respuesta</label>
+      <div id="aiAnswer" class="ai-result" tabindex="0" aria-live="polite">La respuesta aparecerá aquí.</div>
+      <div class="ai-actions"><button id="aiInsertText" type="button" disabled onclick="insertAIText('print')">T Añadir como texto</button><button id="aiInsertHand" type="button" disabled onclick="insertAIText('hand')"><span class="ai-preview">Aa</span> Añadir manuscrito</button><button id="aiCopy" type="button" class="ai-quiet" disabled onclick="copyAIAnswer()">Copiar</button></div>
+      <p class="ai-muted">El estilo manuscrito simula caligrafía mediante una fuente tipográfica; no convierte la respuesta en trazos hechos con lápiz. Se insertará en la página actual o en páginas nuevas si es larga.</p>
+    </section>
+  </div>
+</dialog><script>
 const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d');let books=[];try{books=JSON.parse(localStorage.getItem('notebooks-v1')||'[]')}catch{}let b=null,i=0,tool='pen',stroke=null,redoStack=[],scale=1;const pg=()=>b.pages[i];function save(){try{localStorage.setItem('notebooks-v1',JSON.stringify(books));$('status').textContent='Guardado'}catch{$('status').textContent='Sin espacio: no guardado'}}function library(){ $('books').replaceChildren();books.forEach((x,n)=>{let d=document.createElement('div');d.className='book';let cover=document.createElement('div');cover.className='cover';cover.style.background=x.color;cover.textContent=x.name;cover.onclick=()=>openBook(n);let s=document.createElement('small');s.textContent=x.pages.length+' páginas';let del=document.createElement('button');del.textContent='Eliminar';del.onclick=()=>{if(confirm('¿Eliminar cuaderno?')){books.splice(n,1);save();library()}};d.append(cover,s,del);$('books').append(d)})}function createBook(){books.push({name:$('nameInput').value.trim()||'Sin título',color:$('coverColor').value,pages:[{paper:'ruled',items:[]}]});$('dlg').close();save();openBook(books.length-1)}function openBook(n){b=books[n];i=0;$('home').style.display='none';$('editor').style.display='flex';$('title').textContent=b.name;refresh()}function closeBook(){hidePanel();flushSave();save();$('editor').style.display='none';$('home').style.display='block';library()}function refresh(){hidePanel();redoStack=[];$('paper').value=pg().paper;$('counter').textContent=`${i+1} / ${b.pages.length}`;render()}function background(){ctx.globalCompositeOperation='source-over';ctx.fillStyle='white';ctx.fillRect(0,0,900,1200);ctx.strokeStyle='#d9e0e7';ctx.fillStyle='#cbd3da';ctx.lineWidth=1;let p=pg().paper;if(p==='ruled'||p==='grid')for(let y=40;y<1200;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke()}if(p==='grid')for(let x=4;x<900;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1200);ctx.stroke()}if(p==='dots')for(let x=20;x<900;x+=28)for(let y=20;y<1200;y+=28){ctx.beginPath();ctx.arc(x,y,1.5,0,7);ctx.fill()}}const layer=document.createElement('canvas');layer.width=1800;layer.height=2400;const g=layer.getContext('2d');ctx.scale(2,2);g.scale(2,2);let images={};
 function ink(s,target=g){
  const raw=s.points;if(!raw.length)return;
@@ -88,7 +148,7 @@ function ink(s,target=g){
  for(let j=0;j<pts.length-1;j++){let a=pts[Math.max(0,j-1)],b=pts[j],d=pts[j+1],e=pts[Math.min(pts.length-1,j+2)];let n=Math.max(2,Math.ceil(Math.hypot(d.x-b.x,d.y-b.y)/2));for(let k=1;k<=n;k++){let t=k/n,t2=t*t,t3=t2*t;let f=(a,b,d,e)=>.5*((2*b)+(-a+d)*t+(2*a-5*b+4*d-e)*t2+(-a+3*b-3*d+e)*t3);samples.push({x:f(a.x,b.x,d.x,e.x),y:f(a.y,b.y,d.y,e.y),w:b.w+(d.w-b.w)*t});}}
  target.beginPath();for(let j=0;j<samples.length;j++){let p=samples[j],r=Math.max(.3,p.w/2);target.moveTo(p.x+r,p.y);target.arc(p.x,p.y,r,0,Math.PI*2);if(j){let q=samples[j-1],dx=p.x-q.x,dy=p.y-q.y,l=Math.hypot(dx,dy);if(l>.001){let nx=-dy/l,ny=dx/l,h=q.w/2;target.moveTo(q.x+nx*h,q.y+ny*h);target.lineTo(q.x-nx*h,q.y-ny*h);target.lineTo(p.x-nx*r,p.y-ny*r);target.lineTo(p.x+nx*r,p.y+ny*r);target.closePath();}}}target.fill();
 }
-function draw(s,target=g){target.save();target.lineCap='round';target.lineJoin='round';target.strokeStyle=s.color;target.fillStyle=s.color;target.lineWidth=s.width;target.globalAlpha=s.tool==='marker'?.3:s.tool==='pencil'?.65:1;if(s.tool==='erase')target.globalCompositeOperation='destination-out';if(s.tool==='text'){target.font='28px system-ui';target.fillText(s.text,s.x,s.y)}else if(s.tool==='image'){let im=images[s.src];if(!im){im=new Image();images[s.src]=im;im.onload=()=>{if(b)render()};im.src=s.src}if(im.complete&&im.naturalWidth)target.drawImage(im,70,100,760,Math.min(950,760*im.height/im.width))}else if((s.tool==='pen'||s.tool==='pencil')&&s.ink===2){ink(s,target)}else{let a=s.points[0],z=s.points.at(-1);target.beginPath();if(s.tool==='rect')target.rect(a.x,a.y,z.x-a.x,z.y-a.y);else if(s.tool==='ellipse')target.ellipse((a.x+z.x)/2,(a.y+z.y)/2,Math.abs(z.x-a.x)/2,Math.abs(z.y-a.y)/2,0,0,7);else if(['triangle','diamond','pentagon','parallelogram'].includes(s.tool)){let v={triangle:[[.5,0],[1,1],[0,1]],diamond:[[.5,0],[1,.5],[.5,1],[0,.5]],pentagon:[[.5,0],[1,.38],[.8,1],[.2,1],[0,.38]],parallelogram:[[.25,0],[1,0],[.75,1],[0,1]]}[s.tool];v.forEach(([x,y],j)=>target[j?'lineTo':'moveTo'](a.x+x*(z.x-a.x),a.y+y*(z.y-a.y)));target.closePath()}else if(s.tool==='line'||s.tool==='arrow'||s.tool==='doublearrow'){target.moveTo(a.x,a.y);target.lineTo(z.x,z.y);if(s.tool!=='line'){let ang=Math.atan2(z.y-a.y,z.x-a.x),h=18;function head(p,t){target.moveTo(p.x-h*Math.cos(t-.5),p.y-h*Math.sin(t-.5));target.lineTo(p.x,p.y);target.lineTo(p.x-h*Math.cos(t+.5),p.y-h*Math.sin(t+.5))}head(z,ang);if(s.tool==='doublearrow')head(a,ang+Math.PI)}}else{target.moveTo(a.x,a.y);for(let p of s.points)target.lineTo(p.x,p.y);if(s.points.length===1)target.lineTo(a.x+.1,a.y+.1)}target.stroke()}target.restore()}function presentPage(){background();ctx.drawImage(layer,0,0,900,1200)}
+function draw(s,target=g){target.save();target.lineCap='round';target.lineJoin='round';target.strokeStyle=s.color;target.fillStyle=s.color;target.lineWidth=s.width;target.globalAlpha=s.tool==='marker'?.3:s.tool==='pencil'?.65:1;if(s.tool==='erase')target.globalCompositeOperation='destination-out';if(s.tool==='text'){target.font='28px system-ui';target.fillText(s.text,s.x,s.y)}else if(s.tool==='aiText'){target.globalAlpha=1;target.textBaseline='alphabetic';target.font=(s.style==='hand'?'500 ':'400 ')+(s.fontSize||25)+'px '+(s.style==='hand'?"'Caveat', 'Segoe Print', 'Comic Sans MS', cursive":'system-ui, sans-serif');const lines=s.lines||[];for(let z=0;z<lines.length;z++)target.fillText(lines[z],s.x,s.y+z*(s.lineHeight||36));}else if(s.tool==='image'){let im=images[s.src];if(!im){im=new Image();images[s.src]=im;im.onload=()=>{if(b)render()};im.src=s.src}if(im.complete&&im.naturalWidth)target.drawImage(im,70,100,760,Math.min(950,760*im.height/im.width))}else if((s.tool==='pen'||s.tool==='pencil')&&s.ink===2){ink(s,target)}else{let a=s.points[0],z=s.points.at(-1);target.beginPath();if(s.tool==='rect')target.rect(a.x,a.y,z.x-a.x,z.y-a.y);else if(s.tool==='ellipse')target.ellipse((a.x+z.x)/2,(a.y+z.y)/2,Math.abs(z.x-a.x)/2,Math.abs(z.y-a.y)/2,0,0,7);else if(['triangle','diamond','pentagon','parallelogram'].includes(s.tool)){let v={triangle:[[.5,0],[1,1],[0,1]],diamond:[[.5,0],[1,.5],[.5,1],[0,.5]],pentagon:[[.5,0],[1,.38],[.8,1],[.2,1],[0,.38]],parallelogram:[[.25,0],[1,0],[.75,1],[0,1]]}[s.tool];v.forEach(([x,y],j)=>target[j?'lineTo':'moveTo'](a.x+x*(z.x-a.x),a.y+y*(z.y-a.y)));target.closePath()}else if(s.tool==='line'||s.tool==='arrow'||s.tool==='doublearrow'){target.moveTo(a.x,a.y);target.lineTo(z.x,z.y);if(s.tool!=='line'){let ang=Math.atan2(z.y-a.y,z.x-a.x),h=18;function head(p,t){target.moveTo(p.x-h*Math.cos(t-.5),p.y-h*Math.sin(t-.5));target.lineTo(p.x,p.y);target.lineTo(p.x-h*Math.cos(t+.5),p.y-h*Math.sin(t+.5))}head(z,ang);if(s.tool==='doublearrow')head(a,ang+Math.PI)}}else{target.moveTo(a.x,a.y);for(let p of s.points)target.lineTo(p.x,p.y);if(s.points.length===1)target.lineTo(a.x+.1,a.y+.1)}target.stroke()}target.restore()}function presentPage(){background();ctx.drawImage(layer,0,0,900,1200)}
 function clearLive(){lg.clearRect(0,0,900,1200);liveIndex=0}
 function render(){g.clearRect(0,0,900,1200);pg().items.forEach(item=>draw(item));presentPage();if(!stroke)clearLive()}let strokeRect=null;function pos(e){let r=strokeRect||c.getBoundingClientRect();return{x:(e.clientX-r.left)*900/r.width,y:(e.clientY-r.top)*1200/r.height}}let pointer=null,frame=0,liveIndex=0;
 const live=$('live'),lg=live.getContext('2d',{alpha:true});lg.scale(2,2);
@@ -97,7 +157,13 @@ function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer
 function flushSave(){if(saveTimer){clearTimeout(saveTimer);saveTimer=0;save()}}
 window.addEventListener('pagehide',flushSave);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()});
-let penOnly=false;try{penOnly=localStorage.getItem('notebooks-pen-only')==='true'}catch{}function updatePalm(){const el=$('palm');el.title='Solo lápiz: '+(penOnly?'SÍ':'NO');el.classList.toggle('active',penOnly);el.setAttribute('aria-pressed',String(penOnly))}function togglePalm(){penOnly=!penOnly;try{localStorage.setItem('notebooks-pen-only',String(penOnly))}catch{}updatePalm()}updatePalm();function cancelStroke(){
+let penOnly=false;try{penOnly=localStorage.getItem('notebooks-pen-only')==='true'}catch{}
+let readMode=false;try{readMode=localStorage.getItem('notesfer-read-mode')==='true'}catch{}
+function updatePalm(){const el=$('palm');el.title=readMode?'Modo lectura activado: desliza para moverte':'Modo lectura desactivado: puedes escribir';el.classList.toggle('active',readMode);el.setAttribute('aria-pressed',String(readMode));$('desk').classList.toggle('reading',readMode)}
+function setPenOnly(v){penOnly=!!v;try{localStorage.setItem('notebooks-pen-only',String(penOnly))}catch{}}
+function setReadMode(v){if(pointer!==null)cancelStroke();readMode=!!v;hidePanel();try{localStorage.setItem('notesfer-read-mode',String(readMode))}catch{}updatePalm()}
+function togglePalm(){setReadMode(!readMode)}
+updatePalm();function cancelStroke(){
  if(frame){cancelAnimationFrame(frame);frame=0}
  const old=pointer;pointer=null;stroke=null;strokeRect=null;clearLive();
  if(old!==null&&c.hasPointerCapture(old))c.releasePointerCapture(old);
@@ -127,8 +193,9 @@ function preview(){
  }
 }
 c.onpointerdown=e=>{
+ if(readMode)return; // En modo lectura nunca crea tinta, ni siquiera con stylus.
  // El primer toque fuera de un menu SOLAMENTE lo cierra; no inicia trazo.
- if(!$('panel').hidden){e.preventDefault();hidePanel();return}
+ if(!$('panel').hidden){e.preventDefault();e.stopPropagation();hidePanel();return}
  if(penOnly&&e.pointerType!=='pen'){e.preventDefault();return}
  if(pointer!==null||e.button!==0)return;
  e.preventDefault();strokeRect=c.getBoundingClientRect();pointer=e.pointerId;c.setPointerCapture(pointer);
@@ -166,7 +233,146 @@ function finish(e){
  }
  pointer=null;strokeRect=null;
 }
-c.onpointerup=finish;c.onpointercancel=e=>{if(e.pointerId===pointer)cancelStroke()};c.onlostpointercapture=e=>{if(e.pointerId===pointer)cancelStroke()};document.querySelectorAll('[data-tool]').forEach(el=>el.onclick=()=>{tool=el.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===el))});function undo(){hidePanel();let s=pg().items.pop();if(s)redoStack.push(s);save();render()}function redo(){hidePanel();if(redoStack.length)pg().items.push(redoStack.pop());save();render()}function page(d){i=Math.max(0,Math.min(b.pages.length-1,i+d));refresh()}function newPage(){b.pages.splice(i+1,0,{paper:pg().paper,items:[]});i++;save();refresh()}function deletePage(){if(b.pages.length>1&&confirm('¿Eliminar página?')){b.pages.splice(i,1);i=Math.min(i,b.pages.length-1);save();refresh()}}function changePaper(){pg().paper=$('paper').value;save();render()}function addText(){let t=prompt('Texto');if(t){pg().items.push({tool:'text',text:t,x:70,y:80+pg().items.length*35,color:$('color').value,width:1});save();render()}}$('img').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{pg().items.push({tool:'image',src:r.result});save();render()};r.readAsDataURL(f);e.target.value=''};function zoom(d){scale=Math.max(.6,Math.min(3,scale+d));$('page-stage').style.width=Math.min($('desk').clientWidth-40,780)*scale+'px';$('desk').style.justifyContent=scale>1?'flex-start':'center'}function printBook(){let w=window.open('','_blank');if(!w)return alert('Permite ventanas emergentes');let old=i;let html='<!doctype html><style>@page{margin:0;size:A4}body{margin:0}img{display:block;width:100%;height:100vh;object-fit:contain;break-after:page}img:last-child{break-after:auto}</style>';for(i=0;i<b.pages.length;i++){render();html+='<img src="'+c.toDataURL()+'">'}i=old;refresh();w.document.write(html);w.document.close();w.onload=()=>w.print()}library();
+c.onpointerup=finish;c.onpointercancel=e=>{if(e.pointerId===pointer)cancelStroke()};c.onlostpointercapture=e=>{if(e.pointerId===pointer)cancelStroke()};
+/* Desplazamiento manual de la hoja: funciona con dedo, lápiz digital y mouse.
+   Solo se activa en modo lectura; no altera la escritura del modo normal. */
+let panId=null,panX=0,panY=0;
+$('desk').addEventListener('pointerdown',e=>{
+ if(!readMode||!b||panId!==null||!$('panel').hidden)return;
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ e.preventDefault();panId=e.pointerId;panX=e.clientX;panY=e.clientY;
+ try{$('desk').setPointerCapture(panId)}catch{}
+});
+$('desk').addEventListener('pointermove',e=>{
+ if(!readMode||e.pointerId!==panId)return;
+ e.preventDefault();const dx=e.clientX-panX,dy=e.clientY-panY;
+ $('desk').scrollLeft-=dx;$('desk').scrollTop-=dy;panX=e.clientX;panY=e.clientY;
+});
+function finishPan(e){if(e.pointerId!==panId)return;const id=panId;panId=null;try{if($('desk').hasPointerCapture(id))$('desk').releasePointerCapture(id)}catch{}}
+$('desk').addEventListener('pointerup',finishPan);
+$('desk').addEventListener('pointercancel',finishPan);
+$('desk').addEventListener('lostpointercapture',finishPan);
+document.querySelectorAll('[data-tool]').forEach(el=>el.onclick=()=>{tool=el.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===el))});function undo(){hidePanel();let s=pg().items.pop();if(s)redoStack.push(s);save();render()}function redo(){hidePanel();if(redoStack.length)pg().items.push(redoStack.pop());save();render()}function page(d){i=Math.max(0,Math.min(b.pages.length-1,i+d));refresh()}function newPage(){b.pages.splice(i+1,0,{paper:pg().paper,items:[]});i++;save();refresh()}function deletePage(){if(b.pages.length>1&&confirm('¿Eliminar página?')){b.pages.splice(i,1);i=Math.min(i,b.pages.length-1);save();refresh()}}function changePaper(){pg().paper=$('paper').value;save();render()}function addText(){let t=prompt('Texto');if(t){pg().items.push({tool:'text',text:t,x:70,y:80+pg().items.length*35,color:$('color').value,width:1});save();render()}}$('img').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{pg().items.push({tool:'image',src:r.result});save();render()};r.readAsDataURL(f);e.target.value=''};function zoom(d){scale=Math.max(.6,Math.min(3,scale+d));$('page-stage').style.width=Math.min($('desk').clientWidth-40,780)*scale+'px';$('desk').style.justifyContent=scale>1?'flex-start':'center'}function printBook(){let w=window.open('','_blank');if(!w)return alert('Permite ventanas emergentes');let old=i;let html='<!doctype html><style>@page{margin:0;size:A4}body{margin:0}img{display:block;width:100%;height:100vh;object-fit:contain;break-after:page}img:last-child{break-after:auto}</style>';for(i=0;i<b.pages.length;i++){render();html+='<img src="'+c.toDataURL()+'">'}i=old;refresh();w.document.write(html);w.document.close();w.onload=()=>w.print()}library();
 const settings={pen:{color:'#17283e',width:4,type:'pen'},marker:{color:'#f5d328',width:5},erase:{width:5},shape:{color:'#17283e',width:3,type:'line'}};try{let saved=JSON.parse(localStorage.getItem('notesfer-tools')||'{}');for(let k in settings)Object.assign(settings[k],saved[k]||{})}catch{}let group='pen',panelGroup='';function hidePanel(){$('panel').hidden=true;panelGroup=''}
-$('desk').addEventListener('pointerdown',e=>{if(e.target!==c&&!$('panel').hidden){hidePanel();e.preventDefault()}},true);function applyTool(k){group=k;let q=settings[k];tool=q.type||k;$('color').value=q.color||'#17283e';$('width').value=q.width;document.querySelectorAll('.notebar [id^=tb-]').forEach(e=>e.classList.toggle('active',e.id==='tb-'+k));try{localStorage.setItem('notesfer-tools',JSON.stringify(settings))}catch{}}function openPanel(k,el){if(panelGroup===k&&!$('panel').hidden){hidePanel();return}if(settings[k])applyTool(k);panelGroup=k;let p=$('panel');p.hidden=false;p.style.left=Math.max(8,Math.min($('editor').clientWidth-p.offsetWidth-8,el.getBoundingClientRect().left-$('editor').getBoundingClientRect().left-p.offsetWidth/2+el.offsetWidth/2))+'px';renderPanel()}function renderPanel(){let k=panelGroup,p=$('panel'),q=settings[k];if(k==='pages'){p.innerHTML='<div class="choices">'+b.pages.map((x,n)=>`<button onclick="i=${n};refresh()">${n+1}</button>`).join('')+'</div><button onclick="newPage()">Nueva página</button><button onclick="deletePage()">Eliminar página</button>';return}if(k==='more'){p.innerHTML='<div class="setting"><button onclick="img.click();hidePanel()">Insertar imagen</button></div><div class="setting">Papel <select onchange="document.getElementById(&quot;paper&quot;).value=this.value;changePaper()">'+Array.from($('paper').options).map(o=>`<option value="${o.value}" ${o.value===pg().paper?'selected':''}>${o.text}</option>`).join('')+'</select></div><div class="setting"><button onclick="zoom(-.2)">−</button> Zoom <button onclick="zoom(.2)">+</button></div>';return}let colors=k==='marker'?['#f5d328','#ff942e','#ff4545','#ee4599','#9a62df','#28b9dd','#77cf39']:['#17283e','#155ca6','#19845d','#c32d40','#b99a39','#82918e','#bcbfbb'];let choices=k==='pen'?[['pen','Bolígrafo'],['pencil','Lápiz']]:k==='shape'?[['line','╱'],['arrow','↗'],['doublearrow','⤢'],['ellipse','○'],['rect','□'],['triangle','△'],['parallelogram','▱'],['diamond','◇'],['pentagon','⬠']]:[];p.innerHTML=`<div class="setting"><span id="dot" style="display:inline-block;width:${Math.min(28,q.width+3)}px;height:${Math.min(28,q.width+3)}px;border-radius:50%;background:${q.color||'#20262c'}"></span><input aria-label="Grosor" type="range" min="1" max="35" value="${q.width}" oninput="setWidth(this.value)"><span id="wval">${q.width}</span></div>`+(choices.length?'<div class="choices">'+choices.map(([v,t])=>`<button class="${q.type===v?'active':''}" onclick="setType('${v}')">${t}</button>`).join('')+'</div>':'')+(k==='erase'?'<div class="choices">'+[3,6,12].map(n=>`<button onclick="setWidth(${n});renderPanel()">${n===3?'●':n===6?'⬤':'⬤ Grande'}</button>`).join('')+'</div><div class="setting"><button style="color:#b33" onclick="clearPage()">Limpiar página</button></div>':'<div class="swatches">'+colors.map(v=>`<button aria-label="Color ${v}" class="swatch ${q.color===v?'selected':''}" style="background:${v}" onclick="setColor('${v}')"></button>`).join('')+'</div><div class="setting">Color personalizado <input type="color" value="'+q.color+'" onchange="setColor(this.value)"></div>')}function setWidth(v){settings[group].width=+v;applyTool(group);if($('wval'))$('wval').textContent=v;if($('dot')){$('dot').style.width=$('dot').style.height=Math.min(28,+v+3)+'px'}}function setColor(v){settings[group].color=v;applyTool(group);renderPanel()}function setType(v){settings[group].type=v;applyTool(group);renderPanel()}function clearPage(){if(confirm('¿Limpiar toda la página?')){pg().items=[];redoStack=[];save();render();hidePanel()}}applyTool('pen');document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.matches('input,textarea'))e.preventDefault()},{passive:false});
+$('desk').addEventListener('pointerdown',e=>{if(e.target!==c&&!$('panel').hidden){hidePanel();e.preventDefault()}},true);function applyTool(k){group=k;let q=settings[k];tool=q.type||k;$('color').value=q.color||'#17283e';$('width').value=q.width;document.querySelectorAll('.notebar [id^=tb-]').forEach(e=>e.classList.toggle('active',e.id==='tb-'+k));try{localStorage.setItem('notesfer-tools',JSON.stringify(settings))}catch{}}function openPanel(k,el){if(panelGroup===k&&!$('panel').hidden){hidePanel();return}if(settings[k])applyTool(k);panelGroup=k;let p=$('panel');p.hidden=false;p.style.left=Math.max(8,Math.min($('editor').clientWidth-p.offsetWidth-8,el.getBoundingClientRect().left-$('editor').getBoundingClientRect().left-p.offsetWidth/2+el.offsetWidth/2))+'px';renderPanel()}function renderPanel(){let k=panelGroup,p=$('panel'),q=settings[k];if(k==='pages'){p.innerHTML='<div class="choices">'+b.pages.map((x,n)=>`<button onclick="i=${n};refresh()">${n+1}</button>`).join('')+'</div><button onclick="newPage()">Nueva página</button><button onclick="deletePage()">Eliminar página</button>';return}if(k==='more'){p.innerHTML='<div class="setting"><button onclick="img.click();hidePanel()">Insertar imagen</button></div><div class="setting">Papel <select onchange="document.getElementById(&quot;paper&quot;).value=this.value;changePaper()">'+Array.from($('paper').options).map(o=>`<option value="${o.value}" ${o.value===pg().paper?'selected':''}>${o.text}</option>`).join('')+'</select></div><div class="setting"><button onclick="zoom(-.2)">−</button> Zoom <button onclick="zoom(.2)">+</button></div><label class="setting" style="cursor:pointer">Rechazo de palma · solo lápiz <input type="checkbox" '+(penOnly?'checked':'')+' onchange="setPenOnly(this.checked)"></label>';return}let colors=k==='marker'?['#f5d328','#ff942e','#ff4545','#ee4599','#9a62df','#28b9dd','#77cf39']:['#17283e','#155ca6','#19845d','#c32d40','#b99a39','#82918e','#bcbfbb'];let choices=k==='pen'?[['pen','Bolígrafo'],['pencil','Lápiz']]:k==='shape'?[['line','╱'],['arrow','↗'],['doublearrow','⤢'],['ellipse','○'],['rect','□'],['triangle','△'],['parallelogram','▱'],['diamond','◇'],['pentagon','⬠']]:[];p.innerHTML=`<div class="setting"><span id="dot" style="display:inline-block;width:${Math.min(28,q.width+3)}px;height:${Math.min(28,q.width+3)}px;border-radius:50%;background:${q.color||'#20262c'}"></span><input aria-label="Grosor" type="range" min="1" max="35" value="${q.width}" oninput="setWidth(this.value)"><span id="wval">${q.width}</span></div>`+(choices.length?'<div class="choices">'+choices.map(([v,t])=>`<button class="${q.type===v?'active':''}" onclick="setType('${v}')">${t}</button>`).join('')+'</div>':'')+(k==='erase'?'<div class="choices">'+[3,6,12].map(n=>`<button onclick="setWidth(${n});renderPanel()">${n===3?'●':n===6?'⬤':'⬤ Grande'}</button>`).join('')+'</div><div class="setting"><button style="color:#b33" onclick="clearPage()">Limpiar página</button></div>':'<div class="swatches">'+colors.map(v=>`<button aria-label="Color ${v}" class="swatch ${q.color===v?'selected':''}" style="background:${v}" onclick="setColor('${v}')"></button>`).join('')+'</div><div class="setting">Color personalizado <input type="color" value="'+q.color+'" onchange="setColor(this.value)"></div>')}function setWidth(v){settings[group].width=+v;applyTool(group);if($('wval'))$('wval').textContent=v;if($('dot')){$('dot').style.width=$('dot').style.height=Math.min(28,+v+3)+'px'}}function setColor(v){settings[group].color=v;applyTool(group);renderPanel()}function setType(v){settings[group].type=v;applyTool(group);renderPanel()}function clearPage(){if(confirm('¿Limpiar toda la página?')){pg().items=[];redoStack=[];save();render();hidePanel()}}applyTool('pen');document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.matches('input,textarea'))e.preventDefault()},{passive:false});
+
+
+/* ========== GROQ IA (la clave NUNCA se escribe en el código fuente) ========== */
+const GROQ_ENDPOINT='https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL='openai/gpt-oss-120b';
+let aiKey='',aiReply='',aiBusy=false;
+try{aiKey=sessionStorage.getItem('notesfer-groq-session')||localStorage.getItem('notesfer-groq-key')||''}catch{}
+function showAISection(){
+ const has=!!aiKey;
+ $('aiSetup').hidden=has;$('aiChat').hidden=!has;
+ if(!has)$('aiKeyInput').value='';
+}
+function openAI(){if(!b)return;hidePanel();showAISection();$('aiDialog').showModal();}
+function closeAI(){$('aiDialog').close()}
+function showAIKeys(){$('aiSetup').hidden=false;$('aiChat').hidden=true;$('aiKeyInput').value='';}
+function saveAIKey(){
+ const key=$('aiKeyInput').value.trim();
+ if(!key){alert('Escribe tu API Key de Groq.');return}
+ if(!/^gsk_/.test(key)){if(!confirm('La clave no empieza por gsk_. ¿Deseas utilizarla de todas formas?'))return}
+ aiKey=key;
+ try{sessionStorage.setItem('notesfer-groq-session',key);
+    if($('aiRemember').checked)localStorage.setItem('notesfer-groq-key',key);
+    else localStorage.removeItem('notesfer-groq-key');}catch{}
+ $('aiKeyInput').value='';showAISection();$('aiQuestion').focus();
+}
+function forgetAIKey(){aiKey='';aiReply='';
+ try{sessionStorage.removeItem('notesfer-groq-session');localStorage.removeItem('notesfer-groq-key')}catch{}
+ $('aiAnswer').textContent='La respuesta aparecerá aquí.';
+ setAIButtons(false);showAISection();$('aiKeyInput').focus();
+}
+function setAIQuestion(prefix){$('aiQuestion').value=prefix;$('aiQuestion').focus();$('aiQuestion').setSelectionRange(prefix.length,prefix.length)}
+function setAIButtons(hasReply){$('aiInsertText').disabled=!hasReply;$('aiInsertHand').disabled=!hasReply;$('aiCopy').disabled=!hasReply}
+function aiStatus(message,error=false){$('aiStatus').textContent=message;$('aiStatus').classList.toggle('error',error)}
+async function askGroq(){
+ if(aiBusy)return;
+ const question=$('aiQuestion').value.trim();
+ if(!question){aiStatus('Escribe primero una pregunta.',true);$('aiQuestion').focus();return}
+ if(!aiKey){showAIKeys();return}
+ aiBusy=true;aiReply='';setAIButtons(false);$('aiAsk').disabled=true;
+ $('aiAnswer').textContent='Consultando a Groq…';aiStatus('Generando respuesta…');
+ const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),45000);
+ try{
+   const response=await fetch(GROQ_ENDPOINT,{
+    method:'POST',mode:'cors',signal:abort.signal,
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+aiKey},
+    body:JSON.stringify({model:GROQ_MODEL,stream:false,temperature:0.4,max_completion_tokens:1800,
+     messages:[{role:'system',content:'Eres un asistente para apuntes de estudio. Responde en español claro, con información precisa, y texto plano legible sin Markdown complicado. No inventes datos.'},{role:'user',content:question}]})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok){const message=data.error?.message||('Error HTTP '+response.status);
+     throw new Error(message+(response.status===401?' Revisa tu clave Groq.':response.status===429?' Has alcanzado un límite de uso.':''));}
+   const result=data.choices?.[0]?.message?.content;
+   const answer=Array.isArray(result)?result.map(x=>x.text||'').join('\n'):String(result||'').trim();
+   if(!answer)throw new Error('La respuesta no contenía texto. Vuelve a intentarlo.');
+   aiReply=answer;$('aiAnswer').textContent=answer;setAIButtons(true);
+   aiStatus('Respuesta lista. Elige cómo agregarla a tu cuaderno.');
+ }catch(e){
+   const networkError=e instanceof TypeError;
+   const message=networkError?'No fue posible contactar Groq desde este navegador. Puede ser un bloqueo CORS o un problema de conexión. Si es CORS, un HTML alojado en GitHub Pages no puede resolverlo por sí solo.':e.name==='AbortError'?'La solicitud tardó demasiado. Inténtalo de nuevo.':(e.message||'Error desconocido');
+   $('aiAnswer').textContent='No se pudo obtener la respuesta.';aiStatus(message,true);
+ }finally{clearTimeout(timeout);$('aiAsk').disabled=false;aiBusy=false}
+}
+async function copyAIAnswer(){if(!aiReply)return;try{await navigator.clipboard.writeText(aiReply);aiStatus('Respuesta copiada.')}catch{aiStatus('No se pudo copiar. Selecciona el texto de la respuesta.',true)}}
+/* Renderiza las palabras como texto vectorial dentro del cuaderno,
+   manteniendo el cuaderno editable y el deshacer/rehacer. */
+function aiFont(style,size){return(style==='hand'?'500 ':'400 ')+size+'px '+(style==='hand'?"'Caveat', 'Segoe Print', 'Comic Sans MS', cursive":'system-ui, sans-serif')}
+function wrapAIText(content,style,size){
+ g.save();g.font=aiFont(style,size);
+ const maxWidth=760,all=[];
+ for(const paragraph of content.replace(/\r/g,'').split('\n')){
+   if(!paragraph.trim()){all.push('');continue}
+   let line='';
+   for(const word of paragraph.trim().split(/\s+/)){
+     const candidate=line?line+' '+word:word;
+     if(g.measureText(candidate).width<=maxWidth){line=candidate;continue}
+     if(line){all.push(line);line=''}
+     if(g.measureText(word).width<=maxWidth){line=word;continue}
+     // Evita cortar fuera del papel palabras o enlaces muy largos.
+     let part='';
+     for(const char of word){if(part&&g.measureText(part+char).width>maxWidth){all.push(part);part=''}part+=char}
+     line=part;
+   }
+   all.push(line);
+ }
+ g.restore();return all;
+}
+function aiInsertStart(page){
+ let bottom=48;
+ for(const item of page.items){
+  if(item.tool==='aiText')bottom=Math.max(bottom,item.y+(item.lines?.length||1)*(item.lineHeight||36));
+  else if(item.tool==='text')bottom=Math.max(bottom,item.y+20);
+  else if(item.tool==='image')bottom=Math.max(bottom,1050);
+  else if(item.points?.length)bottom=Math.max(bottom,...item.points.map(p=>p.y));
+ }
+ return Math.max(85,Math.ceil((bottom+36)/32)*32);
+}
+async function insertAIText(style){
+ if(!b||!aiReply)return;
+ const hand=style==='hand',size=hand?33:24,lineHeight=hand?43:36;
+ if(hand&&document.fonts){
+  try{await Promise.race([document.fonts.load(aiFont(style,size)),new Promise(r=>setTimeout(r,1500))]);document.fonts.ready.then(()=>{if(b)render()}).catch(()=>{})}catch{}
+ }
+ const lines=wrapAIText(aiReply,style,size);
+ let index=i,y=aiInsertStart(b.pages[index]),created=0,total=0;
+ const paper=b.pages[index].paper;
+ let batch=[];let batchY=y;
+ function commit(){if(!batch.length)return;
+    b.pages[index].items.push({tool:'aiText',style,x:68,y:batchY,
+     lines:[...batch],fontSize:size,lineHeight,color:settings.pen.color||'#17283e',width:1});
+    total+=batch.length;batch=[];
+ }
+ for(const line of lines){
+   if(y+size>1132){commit();b.pages.splice(index+1,0,{paper,items:[]});index++;created++;y=90;batchY=y;}
+   if(!batch.length)batchY=y;
+   batch.push(line);y+=lineHeight;
+ }
+ commit();i=index;redoStack=[];save();refresh();closeAI();
+ // La respuesta se añadió como objetos independientes: no sustituye la tinta manual.
+}
+
 </script></body></html>

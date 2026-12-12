@@ -309,7 +309,7 @@
     <section id="aiSetup" class="ai-hide" hidden>
       <label for="aiKeyInput">Tu API Key de Groq</label>
       <input id="aiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_..." />
-      <label class="ai-check"><input type="checkbox" id="aiRemember"/> Recordar la clave en este dispositivo</label>
+      <label class="ai-check"><input type="checkbox" id="aiRemember" checked/> Recordar la clave en este dispositivo</label>
       <p class="ai-muted">La clave no se incluye en el HTML ni se publica en GitHub. Si marcas recordar, quedará en el almacenamiento de este navegador: úsalo solo en un dispositivo privado.</p>
       <div class="ai-actions"><button class="ai-primary" type="button" onclick="saveAIKey()">Guardar y continuar</button><button class="ai-quiet" type="button" onclick="forgetAIKey()">Olvidar clave guardada</button></div>
     </section>
@@ -627,7 +627,7 @@ $('desk').addEventListener('pointerdown',e=>{if(e.target!==c&&!$('panel').hidden
 const GROQ_ENDPOINT='https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL='openai/gpt-oss-120b';
 let aiKey='',aiReply='',aiBusy=false;
-try{aiKey=sessionStorage.getItem('notesfer-groq-session')||localStorage.getItem('notesfer-groq-key')||''}catch{}
+try{aiKey=localStorage.getItem('notesfer-groq-key')||sessionStorage.getItem('notesfer-groq-session')||''}catch{}
 function showAISection(){
  const has=!!aiKey;
  $('aiSetup').hidden=has;$('aiChat').hidden=!has;
@@ -641,9 +641,13 @@ function saveAIKey(){
  if(!key){alert('Escribe tu API Key de Groq.');return}
  if(!/^gsk_/.test(key)){if(!confirm('La clave no empieza por gsk_. ¿Deseas utilizarla de todas formas?'))return}
  aiKey=key;
- try{sessionStorage.setItem('notesfer-groq-session',key);
-    if($('aiRemember').checked)localStorage.setItem('notesfer-groq-key',key);
-    else localStorage.removeItem('notesfer-groq-key');}catch{}
+ let savedPermanently=false;
+ try{sessionStorage.setItem('notesfer-groq-session',key)}catch{}
+ try{
+   if($('aiRemember').checked){localStorage.setItem('notesfer-groq-key',key);savedPermanently=localStorage.getItem('notesfer-groq-key')===key;}
+   else localStorage.removeItem('notesfer-groq-key');
+ }catch(e){console.warn('No se pudo recordar la clave de Groq:',e)}
+ if($('aiRemember').checked&&!savedPermanently)alert('Este navegador no permitió guardar la clave de forma permanente. Tendrás que ingresarla otra vez al cerrar la aplicación.');
  $('aiKeyInput').value='';showAISection();$('aiQuestion').focus();
 }
 function forgetAIKey(){aiKey='';aiReply='';
@@ -733,7 +737,12 @@ async function insertAIText(style){
  if(!b||!aiReply)return;
  const hand=style==='hand',size=hand?33:26,lineHeight=44;
  if(hand&&document.fonts){
-  try{await Promise.race([document.fonts.load(aiFont(style,size)),new Promise(r=>setTimeout(r,1500))]);document.fonts.ready.then(()=>{if(b)render()}).catch(()=>{})}catch{}
+  // Mantén la misma tipografía durante la inserción: espera a que termine de cargar.
+  try{
+   const faces=await document.fonts.load(aiFont(style,size));
+   if(!faces.length&&navigator.onLine){console.warn('No se pudo comprobar la carga de la tipografía manuscrita.');}
+   document.fonts.ready.then(()=>{if(b){render();refreshPreviews()}}).catch(()=>{});
+  }catch(e){console.warn('Fuente manuscrita no disponible:',e)}
  }
  lastLassoMove=null;redoLassoMove=null;const lines=wrapAIText(aiReply,style,size);
  let index=i,y=aiInsertStart(b.pages[index]),created=0,total=0;
@@ -1303,4 +1312,50 @@ window.addEventListener('resize',nfUpdateTextFrame,{passive:true});
 // Portadas de libros ya guardados, sin migraciones ni alterar identificadores.
 library();
 
-</script></body></html>
+</script>
+<script>
+/* NotesFer 11: fuentes consistentes y modo sin conexión. No modifica los trazos guardados. */
+(function(){
+  function refreshAfterFontLoad(){
+    try{
+      if(typeof b==='undefined'||!b||typeof render!=='function')return;
+      // No interrumpir un trazo en curso al cargar una fuente.
+      if(typeof stroke!=='undefined'&&stroke)return;
+      render();
+      if(typeof refreshPreviews==='function')refreshPreviews();
+      if(typeof nfUpdateTextFrame==='function')nfUpdateTextFrame();
+    }catch(err){console.warn('NotesFer: no se pudo repintar una fuente:',err)}
+  }
+  let fontRefreshTimer=0;
+  function scheduleFontRefresh(){clearTimeout(fontRefreshTimer);fontRefreshTimer=setTimeout(refreshAfterFontLoad,180)}
+  async function loadFontsInUse(){
+    if(!document.fonts||typeof books==='undefined'||typeof textFontCSS!=='function')return;
+    const fonts=new Set(['caveat']);
+    for(const book of books){
+      for(const page of (book.pages||[])){
+        for(const item of (page.items||[])){
+          if(item.tool==='text'||item.tool==='aiText')fonts.add(item.fontKey||(item.style==='hand'?'caveat':'system'));
+        }
+      }
+    }
+    // La tipografía manuscrita se carga de forma explícita, incluso si la página está vacía.
+    await Promise.allSettled([...fonts].map(key=>document.fonts.load(textFontCSS({fontKey:key,fontSize:33}))));
+    scheduleFontRefresh();
+  }
+  if(document.fonts?.addEventListener)document.fonts.addEventListener('loadingdone',scheduleFontRefresh);
+  window.addEventListener('load',()=>{
+    // Esperar a que el CSS de Google Fonts esté aplicado y actualizar los lienzos.
+    loadFontsInUse();
+    if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+      navigator.serviceWorker.register(new URL('./sw.js',location.href),{
+        scope:new URL('./',location.href).pathname,
+        updateViaCache:'none'
+      }).then(()=>navigator.serviceWorker.ready).then(()=>{
+        // La caché ya está preparada para una siguiente apertura sin internet.
+        loadFontsInUse();
+      }).catch(err=>console.warn('NotesFer: modo sin internet no disponible:',err));
+    }
+  });
+})();
+</script>
+</body></html>

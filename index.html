@@ -196,6 +196,32 @@
 #aiAnswerEdit[hidden]{display:none}
 @media(max-width:600px){#home .nf-newbook{width:54px;height:54px}#home #books{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px}#home .book-cover{max-width:180px}#home .book-label{font-size:15px}#home #library{padding-top:20px}#home #library h1{margin-bottom:27px}.nf-create-top{grid-template-columns:52px minmax(0,1fr) 78px;gap:5px;padding-left:10px;padding-right:10px}.nf-create-top .nf-cancel-create{width:46px;height:46px;font-size:34px}.nf-create-top .nf-create-save{font-size:15px;padding:11px 13px}.nf-create-stage{gap:12px}.nf-create-options{height:min(46vh,365px)}.nf-cover-choice{flex-basis:78px;width:78px}.nf-create-tabs button{padding:7px 10px}}
 @media(max-height:690px){.nf-create-stage{padding:2px 12px}.nf-create-options{height:53vh;min-height:205px}.nf-create-top{padding-top:calc(5px + env(safe-area-inset-top));padding-bottom:4px}.nf-create-stage .nf-big-cover{height:min(23vh,190px);width:auto;aspect-ratio:.77}.nf-big-paper{height:min(23vh,185px);width:auto;aspect-ratio:.7}}
+
+/* NotesFer 10: barra amplia y editable de texto con selección directa. */
+#editor .notebar{min-height:76px;padding:10px 12px;gap:8px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:thin;scrollbar-color:#d8dadd transparent}
+#editor .notebar>div{gap:5px;flex:0 0 auto}
+#editor .notebar button{min-width:42px;min-height:48px;padding:11px 9px;border-radius:9px}
+#editor .notebar svg{width:25px;height:25px}
+#editor #panel{top:83px}
+#home .nf-cover-title{position:absolute;left:14%;right:6%;top:17%;bottom:17%;z-index:2;display:flex;align-items:center;justify-content:center;padding:5px;font:600 clamp(18px,2.25vw,29px)/1.19 'Playfair Display',Georgia,serif;letter-spacing:.005em;text-align:center;overflow-wrap:anywhere;word-break:normal;hyphens:auto;pointer-events:none;filter:drop-shadow(0 1px 1px #0002)}
+#home .nf-cover-title.light{color:#fefaf1;text-shadow:0 2px 4px #0007}
+#home .nf-cover-title.dark{color:#202326;text-shadow:0 1px 2px #fff6}
+#home #books:not(.list-view) .book-label{display:none}
+#home .book-subtitle{margin-top:13px}
+#home #books.list-view .nf-cover-title{font-size:11px;line-height:1.16}
+.nf-create-stage .nf-cover-title{position:absolute;inset:20% 5% 18% 16%;display:grid;place-items:center;z-index:2;pointer-events:none;font:600 clamp(15px,2vw,23px)/1.15 'Playfair Display',Georgia,serif;text-align:center;overflow-wrap:anywhere;padding:4px}
+.nf-create-stage .nf-cover-title.light{color:#fff;text-shadow:0 2px 3px #0007}
+.nf-create-stage .nf-cover-title.dark{color:#202326;text-shadow:0 1px 2px #fff6}
+#page-stage #nf-text-frame{position:absolute;z-index:15;box-sizing:border-box;border:2px solid #147caa;background:rgba(28,133,183,.055);box-shadow:0 0 0 1px #ffffff91;border-radius:6px;touch-action:none;pointer-events:auto;cursor:move}
+#nf-text-frame[hidden]{display:none!important}
+#nf-text-frame .nf-frame-controls{position:absolute;left:0;bottom:calc(100% + 7px);display:flex;gap:5px;background:rgba(255,255,255,.98);border:1px solid #cfdae0;box-shadow:0 4px 14px #0002;border-radius:10px;padding:4px;white-space:nowrap;line-height:normal;z-index:3}
+#nf-text-frame .nf-frame-controls button{border:0;padding:7px 10px;border-radius:7px;background:#f2f6f8;color:#194d66;font:600 12px system-ui;min-height:32px;touch-action:manipulation;cursor:pointer}
+#nf-text-frame .nf-frame-controls button:active{background:#d9eef8}
+#nf-text-frame .nf-frame-handle{position:absolute;width:27px;height:27px;display:grid;place-items:center;background:#fff;border:2px solid #147caa;color:#126a91;border-radius:50%;box-shadow:0 2px 6px #0002;line-height:1;touch-action:none;z-index:4;font:bold 13px system-ui;cursor:ew-resize}
+#nf-text-frame .nf-frame-handle.width{right:-14px;top:calc(50% - 13px)}
+#nf-text-frame .nf-frame-handle.corner{right:-14px;bottom:-14px;cursor:nwse-resize}
+#nf-text-frame .nf-frame-hint{position:absolute;left:3px;bottom:-25px;font:11px system-ui;color:#196d96;background:#fffdf7ef;border-radius:4px;padding:3px 5px;line-height:1.1;white-space:nowrap;pointer-events:none}
+@media(max-width:600px){#editor .notebar{min-height:69px;padding:8px 5px;gap:4px}#editor .notebar>div{gap:2px}#editor .notebar button{min-width:38px;min-height:44px;padding:10px 7px}#editor .notebar svg{width:23px;height:23px}#editor #panel{top:73px}#home .nf-cover-title{font-size:clamp(17px,5vw,25px)}#home .nf-cover-title{left:15%;right:5%}}
 </style>
 </head>
 <body><section id="home" aria-label="Biblioteca de cuadernos">
@@ -290,8 +316,8 @@
     <section id="aiChat" class="ai-hide" hidden>
       <label for="aiQuestion">¿Qué quieres preguntarle a la IA?</label>
       <textarea id="aiQuestion" rows="4" maxlength="12000" placeholder="Pregunta breve. Ejemplo: ¿Qué es la fotosíntesis?"></textarea>
-      <div class="ai-shortcuts"><button type="button" onclick="setAIQuestion('Explica con palabras sencillas: ')">Explicar</button><button type="button" onclick="setAIQuestion('Redacta apuntes claros y ordenados sobre: ')">Generar apuntes</button><button type="button" onclick="setAIQuestion('Resume de forma breve: ')">Resumir</button><button type="button" onclick="setAIQuestion('Traduce al español el siguiente texto: ')">Traducir</button></div>
-      <div class="ai-actions"><button id="aiAsk" type="button" class="ai-primary" onclick="askGroq()">✦ Preguntar</button><button class="ai-quiet" type="button" onclick="document.getElementById('aiQuestion').value='';document.getElementById('aiQuestion').focus()">Limpiar pregunta</button></div>
+      
+      <div class="ai-actions"><button id="aiAsk" type="button" class="ai-primary" onclick="askGroq()">✦ Generar</button><button class="ai-quiet" type="button" onclick="document.getElementById('aiQuestion').value='';document.getElementById('aiQuestion').focus()">Limpiar pregunta</button></div>
       <div id="aiStatus" class="ai-status" role="status" aria-live="polite"></div>
       <label for="aiAnswer">Respuesta</label>
       <div aria-live="polite" class="ai-result" id="aiAnswer" tabindex="0">Aquí aparecerá la respuesta en un párrafo.</div>
@@ -306,7 +332,7 @@
  <div class="nf-dhead"><b id="textDialogTitle">Añadir texto</b><button type="button" onclick="closeTextFormat()" aria-label="Cerrar">✕</button></div>
  <div class="nf-dbody"><label for="textEditInput">Texto del cuaderno</label><textarea id="textEditInput" rows="4" placeholder="Escribe aquí..."></textarea>
  <div class="nf-fieldrow"><label>Tamaño <input type="range" min="14" max="70" value="29" id="textEditSize" oninput="updateTextPreview()"></label><label>Color <input type="color" id="textEditColor" value="#17283e" oninput="updateTextPreview()"></label></div>
- <label>Tipografías <small>También puedes mantener pulsado un texto de la hoja para editarlo.</small></label>
+ <label>Tipografías <small>Mantén pulsado un texto de la hoja para cambiar su fuente y ajustar su recuadro.</small></label>
  <div id="fontChoices" class="nf-fontgrid"></div>
  <div id="fontPreview" class="nf-fontpreview">Así se verá tu texto</div>
  <div class="nf-dialogactions"><button onclick="closeTextFormat()">Cancelar</button><button class="primary" onclick="saveTextFormat()">Guardar texto</button></div></div>
@@ -1051,7 +1077,7 @@ library=function(){
   const book=books[n];const card=document.createElement('article');card.className='book';
   const opener=document.createElement('button');opener.className='book-cover';opener.type='button';opener.title='Abrir '+book.name;
   opener.setAttribute('aria-label','Abrir cuaderno '+book.name);opener.onclick=()=>openBook(n);
-  const cover=document.createElement('div');cover.className='nf-cover-graphic';nfApplyCover(cover,book);opener.append(cover);
+  const cover=document.createElement('div');cover.className='nf-cover-graphic';nfApplyCover(cover,book);nfCoverTitle(cover,book.name||'Sin título',book);opener.append(cover);
   const txt=document.createElement('div');txt.className='book-label';txt.textContent=book.name||'Sin título';
   const meta=document.createElement('div');meta.className='book-subtitle';
   meta.textContent=book.createdAt?new Date(book.createdAt).toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric'}):book.pages.length+' '+(book.pages.length===1?'página':'páginas');
@@ -1120,4 +1146,161 @@ const nfOriginalInsertAIText=insertAIText;
 insertAIText=async function(style){if(!$('aiAnswerEdit').hidden){const value=$('aiAnswerEdit').value.trim();if(!value){aiStatus('Escribe una respuesta antes de insertar.',true);return}saveAIEdit()}return nfOriginalInsertAIText(style)};
 // Actualizar biblioteca con la nueva presentación, tras cargar libros del almacenamiento anterior.
 library();
+
+/* ================================================================
+  NotesFer 10: títulos de portada, selección directa y caja de texto
+  redimensionable. El motor de tinta permanece intacto.
+================================================================ */
+function nfCoverTitle(element,title,book){
+ const pre=element.querySelector('.nf-cover-title');if(pre)pre.remove();
+ const t=document.createElement('span');t.className='nf-cover-title';
+ const base=(book&&book.coverTint)||nfCoverInfo(book).base||'#ffffff';
+ const m=/^#([\da-f]{6}|[\da-f]{3})$/i.exec(base);let r=255,gc=255,bl=255;
+ if(m){let x=m[1];if(x.length===3)x=x.split('').map(v=>v+v).join('');r=parseInt(x.slice(0,2),16);gc=parseInt(x.slice(2,4),16);bl=parseInt(x.slice(4,6),16)}
+ const brightness=(r*299+gc*587+bl*114)/1000;
+ t.classList.add(brightness<140?'light':'dark');t.textContent=title||'Sin título';
+ element.append(t);
+}
+const nfV10DrawWizard=nfDrawWizard;
+nfDrawWizard=function(){nfV10DrawWizard();nfCoverTitle($('coverBigPreview'),$('nameInput').value||'Sin título',{coverKey:nfWizard.coverKey,coverTint:nfWizard.customColor||undefined})};
+$('nameInput').addEventListener('input',()=>nfCoverTitle($('coverBigPreview'),$('nameInput').value||'Sin título',{coverKey:nfWizard.coverKey,coverTint:nfWizard.customColor||undefined}));
+
+let nfSelectedText=null,nfTextGesture=null,nfBoxGesture=null;
+const nfTextFrame=document.createElement('div');nfTextFrame.id='nf-text-frame';nfTextFrame.hidden=true;
+nfTextFrame.setAttribute('aria-label','Recuadro para mover y redimensionar texto');
+nfTextFrame.innerHTML='<div class="nf-frame-controls"><button type="button" data-nf-edit>✎ Fuente y texto</button><button type="button" data-nf-close aria-label="Cerrar selección">✕</button></div><span class="nf-frame-handle width" data-nf-handle="width" title="Cambiar ancho">↔</span><span class="nf-frame-handle corner" data-nf-handle="corner" title="Cambiar tamaño de letra">↘</span><span class="nf-frame-hint">Arrastra para mover · ↔ ancho · ↘ tamaño</span>';
+pageStage.appendChild(nfTextFrame);
+function nfTextSource(item){return String(item.rawText??item.text??(item.lines||[]).join(' '))}
+function nfFindText(p){
+ if(!b||!pg())return null;
+ for(let k=pg().items.length-1;k>=0;k--){const item=pg().items[k];if(item.tool!=='text'&&item.tool!=='aiText')continue;
+  const bounds=itemBounds(item);if(bounds&&isInsideBox(p,bounds,12))return item}
+ return null;
+}
+const nfBoundsOriginal=itemBounds;
+itemBounds=function(item){const r=nfBoundsOriginal(item);if(r&&(item.tool==='text'||item.tool==='aiText')&&Number.isFinite(item.boxWidth))r.w=Math.max(35,item.boxWidth);return r};
+function nfHideTextFrame(){nfSelectedText=null;nfTextFrame.hidden=true;nfBoxGesture=null}
+function nfUpdateTextFrame(){
+ if(!nfSelectedText||!b||!pg()||!pg().items.includes(nfSelectedText)){nfHideTextFrame();return}
+ const rect=itemBounds(nfSelectedText);if(!rect){nfHideTextFrame();return}
+ const w=pageStage.getBoundingClientRect().width/900;
+ nfTextFrame.style.left=Math.max(0,rect.x*w)+'px';nfTextFrame.style.top=Math.max(0,rect.y*w)+'px';
+ nfTextFrame.style.width=Math.max(50,rect.w*w)+'px';nfTextFrame.style.height=Math.max(30,rect.h*w)+'px';
+ nfTextFrame.querySelector('.nf-frame-controls').style.bottom=rect.y<55?'auto':'calc(100% + 7px)';
+ nfTextFrame.querySelector('.nf-frame-controls').style.top=rect.y<55?'calc(100% + 7px)':'auto';
+}
+function nfSelectText(item){
+ if(!item||!b)return;
+ if(tool==='lasso'){restoreWritingTool();applyTool('pen')}
+ nfSelectedText=item;nfTextFrame.hidden=false;nfUpdateTextFrame();
+}
+// Dejar los textos editables sin sustituir la forma del texto manuscrito.
+const nfV10SaveText=saveTextFormat;
+saveTextFormat=function(){
+ const current=editingTextItem,raw=$('textEditInput').value;
+ nfV10SaveText();
+ const target=current||(b&&pg().items.at(-1));
+ if(target&&(target.tool==='aiText'||target.tool==='text')){
+  target.rawText=raw;
+  if(target.boxWidth)target.lines=wrapFormattedText(raw,target.fontKey||'system',target.fontSize||28,target.boxWidth);
+  queueSave();render();nfSelectText(target);
+ }
+};
+const nfV10CloseText=closeTextFormat;
+closeTextFormat=function(){nfV10CloseText();nfUpdateTextFrame()};
+// A la IA no se le cambia la fuente manuscrita: solo se guarda el texto para editarlo.
+const nfV10Render=render;
+render=function(){nfV10Render();if(!nfTextFrame.hidden)nfUpdateTextFrame()};
+const nfV10CloseBook=closeBook;
+closeBook=function(){nfHideTextFrame();nfV10CloseBook()};
+const nfV10ActivatePage=activatePage;
+activatePage=function(index,keepScroll){nfHideTextFrame();nfV10ActivatePage(index,keepScroll)};
+const nfV10Refresh=refresh;
+refresh=function(){nfHideTextFrame();nfV10Refresh()};
+
+nfTextFrame.querySelector('[data-nf-edit]').addEventListener('click',e=>{e.stopPropagation();if(nfSelectedText)openTextFormat(nfSelectedText)});
+nfTextFrame.querySelector('[data-nf-close]').addEventListener('click',e=>{e.stopPropagation();nfHideTextFrame()});
+nfTextFrame.addEventListener('contextmenu',e=>{e.preventDefault();if(nfSelectedText)openTextFormat(nfSelectedText)});
+function nfRememberTransform(item,before){
+ if(!b||!pg().items.includes(item))return;
+ const after=JSON.stringify(item);if(after===before)return;
+ lastLassoMove={page:pg(),items:[item],before:[JSON.parse(before)],after:[JSON.parse(after)],count:pg().items.length};
+ redoLassoMove=null;redoStack=[];queueSave();refreshPreviews();
+}
+nfTextFrame.addEventListener('pointerdown',e=>{
+ if(readMode||!nfSelectedText||e.button!==0||e.target.closest('button'))return;
+ e.preventDefault();e.stopPropagation();
+ const mode=e.target.closest('[data-nf-handle]')?.dataset.nfHandle||'move';
+ nfBoxGesture={pointerId:e.pointerId,mode,item:nfSelectedText,x:e.clientX,y:e.clientY,
+  firstX:nfSelectedText.x??68,firstY:nfSelectedText.y??88,
+  originalFont:nfSelectedText.fontSize||28,
+  firstWidth:nfSelectedText.boxWidth||Math.max(100,itemBounds(nfSelectedText).w),
+  snapshot:JSON.stringify(nfSelectedText)};
+ try{nfTextFrame.setPointerCapture(e.pointerId)}catch{}
+});
+nfTextFrame.addEventListener('pointermove',e=>{
+ const st=nfBoxGesture;if(!st||st.pointerId!==e.pointerId)return;
+ e.preventDefault();e.stopPropagation();
+ const factor=900/Math.max(1,pageStage.getBoundingClientRect().width),dx=(e.clientX-st.x)*factor,dy=(e.clientY-st.y)*factor;
+ const item=st.item;
+ if(st.mode==='move'){
+  const w=itemBounds(item).w,h=itemBounds(item).h;
+  item.x=Math.max(5,Math.min(895-w,st.firstX+dx));item.y=Math.max(item.fontSize||28,Math.min(1190-h+(item.fontSize||28),st.firstY+dy));
+ }else{
+  item.boxWidth=Math.max(70,Math.min(790,st.firstWidth+dx));
+  if(st.mode==='corner')item.fontSize=Math.max(14,Math.min(110,Math.round(st.originalFont+dy*.42)));
+  const raw=nfTextSource(item);item.rawText=raw;
+  item.lineHeight=Math.max(44,Math.ceil((item.fontSize||28)*1.18));
+  item.lines=wrapFormattedText(raw,item.fontKey||'system',item.fontSize||28,item.boxWidth);
+ }
+ render();
+});
+function nfFinishBoxGesture(e){const st=nfBoxGesture;if(!st||st.pointerId!==e.pointerId)return;
+ nfBoxGesture=null;nfRememberTransform(st.item,st.snapshot);
+ try{if(nfTextFrame.hasPointerCapture(e.pointerId))nfTextFrame.releasePointerCapture(e.pointerId)}catch{}
+ nfUpdateTextFrame();
+}
+nfTextFrame.addEventListener('pointerup',nfFinishBoxGesture);
+nfTextFrame.addEventListener('pointercancel',nfFinishBoxGesture);
+nfTextFrame.addEventListener('lostpointercapture',nfFinishBoxGesture);
+
+const nfV10CanvasDown=c.onpointerdown,nfV10CanvasMove=c.onpointermove,nfV10CanvasUp=c.onpointerup,
+ nfV10CanvasCancel=c.onpointercancel,nfV10CanvasLost=c.onlostpointercapture;
+function nfEndTextGesture(e){
+ const st=nfTextGesture;if(!st||e.pointerId!==st.pointerId)return false;
+ if(st.timer)clearTimeout(st.timer);nfTextGesture=null;
+ try{if(c.hasPointerCapture(e.pointerId))c.releasePointerCapture(e.pointerId)}catch{}
+ if(!st.moved){nfSelectText(st.item)}
+ return true;
+}
+c.onpointerdown=function(e){
+ // No interferir con los menús, la herramienta de lazo o el modo lectura.
+ if(!b||readMode||tool==='lasso'||!$('panel').hidden||e.button!==0){nfV10CanvasDown(e);return}
+ const item=nfFindText(pos(e));
+ if(item){
+  e.preventDefault();e.stopPropagation(); // Nunca dibujar encima al intentar editar un texto.
+  const st={pointerId:e.pointerId,item,x:e.clientX,y:e.clientY,moved:false,timer:0};nfTextGesture=st;
+  try{c.setPointerCapture(e.pointerId)}catch{}
+  st.timer=setTimeout(()=>{if(nfTextGesture!==st)return;nfSelectText(item);nfTextGesture=null;
+    try{if(c.hasPointerCapture(e.pointerId))c.releasePointerCapture(e.pointerId)}catch{}
+    openTextFormat(item);},530);
+  return;
+ }
+ if(nfSelectedText)nfHideTextFrame();
+ nfV10CanvasDown(e);
+};
+c.onpointermove=function(e){
+ if(nfTextGesture&&e.pointerId===nfTextGesture.pointerId){
+  if(Math.hypot(e.clientX-nfTextGesture.x,e.clientY-nfTextGesture.y)>11){nfTextGesture.moved=true;if(nfTextGesture.timer)clearTimeout(nfTextGesture.timer);nfTextGesture.timer=0}
+  return;
+ }
+ nfV10CanvasMove(e);
+};
+c.onpointerup=function(e){if(nfEndTextGesture(e))return;nfV10CanvasUp(e)};
+c.onpointercancel=function(e){if(nfEndTextGesture(e))return;nfV10CanvasCancel(e)};
+c.onlostpointercapture=function(e){if(nfEndTextGesture(e))return;nfV10CanvasLost(e)};
+window.addEventListener('resize',nfUpdateTextFrame,{passive:true});
+// Portadas de libros ya guardados, sin migraciones ni alterar identificadores.
+library();
+
 </script></body></html>

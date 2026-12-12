@@ -222,6 +222,26 @@
 #nf-text-frame .nf-frame-handle.corner{right:-14px;bottom:-14px;cursor:nwse-resize}
 #nf-text-frame .nf-frame-hint{position:absolute;left:3px;bottom:-25px;font:11px system-ui;color:#196d96;background:#fffdf7ef;border-radius:4px;padding:3px 5px;line-height:1.1;white-space:nowrap;pointer-events:none}
 @media(max-width:600px){#editor .notebar{min-height:69px;padding:8px 5px;gap:4px}#editor .notebar>div{gap:2px}#editor .notebar button{min-width:38px;min-height:44px;padding:10px 7px}#editor .notebar svg{width:23px;height:23px}#editor #panel{top:73px}#home .nf-cover-title{font-size:clamp(17px,5vw,25px)}#home .nf-cover-title{left:15%;right:5%}}
+
+/* NotesFer 12: controles del lazo y destino de arrastre entre hojas. */
+#nf-selection-dock{position:absolute;bottom:55px;left:50%;transform:translateX(-50%);z-index:42;
+ display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;
+ max-width:calc(100% - 16px);width:max-content;padding:9px 12px;border:1px solid #cddde7;
+ border-radius:16px;background:#fcfefd;box-shadow:0 6px 26px #15374637;color:#254357;
+ font:500 13px system-ui,-apple-system,sans-serif;line-height:normal}
+#nf-selection-dock[hidden],#nf-drop-notice[hidden]{display:none!important}
+#nf-selection-dock select,#nf-selection-dock button{border:1px solid #cddbe6;background:#f4f8fc;
+ min-height:37px;border-radius:9px;padding:8px 10px;color:#1c5067;font:600 13px system-ui;touch-action:manipulation}
+#nf-selection-dock select{max-width:177px}
+#nf-selection-dock #nf-sel-delete{background:#fff0ef;border-color:#efcaca;color:#a22a2a}
+#nf-selection-dock #nf-sel-cancel{background:#f3f3f3;color:#5f6d76}
+#nf-selection-dock button:active{filter:brightness(.95)}
+.page-slot.nf-drop-target{outline:4px dashed #2684bd;outline-offset:-7px;background-color:#dbedfa;z-index:3}
+#nf-drop-notice{position:absolute;z-index:60;pointer-events:none;background:#154f72;color:#fff;
+ border-radius:9px;padding:9px 12px;font:600 12px system-ui;max-width:220px;
+ box-shadow:0 4px 14px #0004;white-space:nowrap}
+@media(max-width:550px){#nf-selection-dock{bottom:51px;padding:7px 8px;gap:6px;font-size:12px}
+ #nf-selection-dock select{max-width:155px}}
 </style>
 </head>
 <body><section id="home" aria-label="Biblioteca de cuadernos">
@@ -1357,5 +1377,278 @@ library();
     }
   });
 })();
+</script>
+<script>
+/* NotesFer 12 — mover entre hojas y eliminar por lazo.
+   Conserva el dibujo, las fuentes y la clave de almacenamiento original. */
+(() => {
+  const editor = document.getElementById('editor');
+  const desk = document.getElementById('desk');
+  const dock = document.createElement('div');
+  dock.id = 'nf-selection-dock';
+  dock.hidden = true;
+  dock.setAttribute('role','toolbar');
+  dock.setAttribute('aria-label','Acciones del lazo');
+  dock.innerHTML = '<span id="nf-sel-count">0 seleccionados</span>'+
+    '<select id="nf-sel-page" aria-label="Mover selección a otra hoja"><option value="">Mover a otra hoja…</option></select>'+
+    '<button type="button" id="nf-sel-delete" title="Eliminar todos los elementos seleccionados">' +
+    '🗑 Eliminar</button><button type="button" id="nf-sel-cancel" title="Cancelar selección">✕</button>';
+  editor.appendChild(dock);
+  const counter = dock.querySelector('#nf-sel-count');
+  const picker = dock.querySelector('#nf-sel-page');
+  const notice = document.createElement('div');
+  notice.id='nf-drop-notice'; notice.hidden = true; notice.setAttribute('aria-hidden','true');
+  editor.appendChild(notice);
+  let dragging = null, scrollFrame = 0, highlighted = null;
+  let crossHistory = [], crossRedo = [], internalSave = false;
+  const deep = item => JSON.parse(JSON.stringify(item));
+
+  const originalSave = save;
+  save = function(){
+    if (!internalSave) { crossHistory.length=0; crossRedo.length=0; }
+    return originalSave();
+  };
+  const originalQueueSave = queueSave;
+  queueSave = function(){
+    if (!internalSave) { crossHistory.length=0; crossRedo.length=0; }
+    return originalQueueSave();
+  };
+  function persist(){
+    internalSave = true;
+    try { originalSave(); } finally { internalSave = false; }
+  }
+  function persistChange(op){
+    crossHistory.push(op); crossRedo.length = 0;
+    redoStack=[];lastLassoMove=null;redoLassoMove=null;
+    persist();
+  }
+  function nfUpdateDock(){
+    const active = !!b && tool==='lasso' && lassoSelected.length>0 && !readMode;
+    dock.hidden = !active;
+    if (!active) return;
+    counter.textContent = lassoSelected.length===1?'1 elemento seleccionado':lassoSelected.length+' elementos seleccionados';
+    const last=picker.value;
+    picker.replaceChildren();
+    const first=new Option('Mover a otra hoja…','');picker.append(first);
+    b.pages.forEach((page,idx)=>{
+      if(idx!==i)picker.append(new Option('Hoja '+(idx+1),String(idx)));
+    });
+    picker.value=last && [...picker.options].some(o=>o.value===last)?last:'';
+    picker.disabled=b.pages.length<2;
+  }
+  const oldClearLasso = clearLasso;
+  clearLasso = function(){oldClearLasso();nfUpdateDock();};
+  const oldActivateLasso = activateLasso;
+  activateLasso = function(){if(typeof nfHideTextFrame==='function')nfHideTextFrame();oldActivateLasso();nfUpdateDock();};
+  const oldApplyTool = applyTool;
+  applyTool = function(k){oldApplyTool(k);nfUpdateDock();};
+
+  function removeItems(page,items){
+    const set=new Set(items);
+    for(let k=page.items.length-1;k>=0;k--)if(set.has(page.items[k]))page.items.splice(k,1);
+  }
+  function restoreAtIndices(page,items,indices){
+    const sorted=items.map((item,j)=>({item,index:indices[j]})).sort((a,b)=>a.index-b.index);
+    sorted.forEach(({item,index})=>page.items.splice(Math.min(index,page.items.length),0,item));
+  }
+  function onPageChanged(index){
+    const newIndex=Math.max(0,Math.min(b.pages.length-1,index));
+    if(typeof nfHideTextFrame==='function')nfHideTextFrame();
+    if(i!==newIndex){i=newIndex;refresh();requestAnimationFrame(()=>scrollToCurrent(true));}
+    else{clearLasso();render();refreshPreviews();}
+  }
+  function deleteLassoSelected(){
+    if(!b||!lassoSelected.length)return;
+    flushSave();
+    const source=pg();
+    const items=source.items.filter(item=>lassoSelected.includes(item));
+    if(!items.length)return;
+    const indices=items.map(item=>source.items.indexOf(item));
+    // El borrado actúa únicamente sobre los elementos incluidos en el lazo.
+    removeItems(source,items);
+    persistChange({type:'delete',book:b,source,items,indices});
+    clearLasso();render();refreshPreviews();
+  }
+  dock.querySelector('#nf-sel-delete').addEventListener('click',deleteLassoSelected);
+  dock.querySelector('#nf-sel-cancel').addEventListener('click',clearLasso);
+
+  function nfTargetAt(clientX,clientY){
+    if(!b)return null;
+    for(const slot of pagesColumn.querySelectorAll('.page-slot')){
+      const r=slot.getBoundingClientRect();
+      if(clientX>=r.left-14&&clientX<=r.right+14&&clientY>=r.top-7&&clientY<=r.bottom+7)
+        return +slot.dataset.page;
+    }
+    return null;
+  }
+  function nfPointOnPage(pageIndex,clientX,clientY){
+    const slot=pagesColumn.querySelector('.page-slot[data-page="'+pageIndex+'"]');
+    if(!slot)return null;
+    const r=slot.getBoundingClientRect();
+    return {x:(clientX-r.left)*900/r.width,y:(clientY-r.top)*1200/r.height};
+  }
+  function nfKeepInside(items){
+    const rect=unionBox(items);if(!rect)return;
+    let dx=0,dy=0;
+    if(rect.w<866){dx=rect.x<17?17-rect.x:rect.x+rect.w>883?883-(rect.x+rect.w):0;}
+    else if(rect.x>17)dx=17-rect.x;
+    if(rect.h<1140){dy=rect.y<25?25-rect.y:rect.y+rect.h>1165?1165-(rect.y+rect.h):0;}
+    else if(rect.y>25)dy=25-rect.y;
+    if(dx||dy)items.forEach(item=>moveItemBy(item,dx,dy));
+  }
+  function nfTransfer(items,destination,beforeSnapshots=null,originAnchor=null,client=null){
+    if(!b||destination===i||!b.pages[destination])return false;
+    flushSave();
+    const source=pg(),target=b.pages[destination];
+    items=source.items.filter(item=>items.includes(item));
+    if(!items.length)return false;
+    const indices=items.map(item=>source.items.indexOf(item));
+    const before=beforeSnapshots||items.map(deep);
+    if(beforeSnapshots)restoreLassoSnapshots(items,before);
+    if(originAnchor&&client){
+      const targetPoint=nfPointOnPage(destination,client.x,client.y);
+      if(targetPoint){
+        const dx=targetPoint.x-originAnchor.x,dy=targetPoint.y-originAnchor.y;
+        items.forEach(item=>moveItemBy(item,dx,dy));
+      }
+    }
+    nfKeepInside(items);
+    const after=items.map(deep);
+    removeItems(source,items);
+    target.items.push(...items);
+    persistChange({type:'move',book:b,source,target,items,indices,before,after});
+    onPageChanged(destination);
+    return true;
+  }
+  picker.addEventListener('change',()=>{
+    const value=picker.value;
+    if(value==='')return;
+    const destination=Number(value);
+    nfTransfer([...lassoSelected],destination);
+  });
+
+  function nfClearDrag(){
+    dragging=null;
+    if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0;}
+    if(highlighted){highlighted.classList.remove('nf-drop-target');highlighted=null;}
+    notice.hidden=true;
+  }
+  function nfUpdateDrag(clientX,clientY){
+    if(!dragging)return;
+    dragging.clientX=clientX;dragging.clientY=clientY;
+    const target=nfTargetAt(clientX,clientY);
+    const slot=target!==null&&target!==dragging.from?
+      pagesColumn.querySelector('.page-slot[data-page="'+target+'"]'):null;
+    if(highlighted!==slot){if(highlighted)highlighted.classList.remove('nf-drop-target');
+      highlighted=slot;if(highlighted)highlighted.classList.add('nf-drop-target');}
+    notice.textContent=slot?'Soltar para mover a la hoja '+(target+1):'Arrastra hasta otra hoja';
+    const er=editor.getBoundingClientRect();
+    notice.style.left=Math.max(12,Math.min(er.width-230,clientX-er.left+14))+'px';
+    notice.style.top=Math.max(88,Math.min(er.height-80,clientY-er.top-46))+'px';
+    notice.hidden=false;
+  }
+  function nfScrollDuringDrag(){
+    if(!dragging)return;
+    const r=desk.getBoundingClientRect(),y=dragging.clientY;
+    let speed=0;
+    if(y<r.top+80)speed=-Math.min(18,(r.top+80-y)*.25);
+    else if(y>r.bottom-80)speed=Math.min(18,(y-(r.bottom-80))*.25);
+    if(speed){desk.scrollTop+=speed;nfUpdateDrag(dragging.clientX,dragging.clientY);}
+    scrollFrame=requestAnimationFrame(nfScrollDuringDrag);
+  }
+  function nfStartDrag(from,x,y){
+    nfClearDrag();dragging={from,clientX:x,clientY:y};
+    nfUpdateDrag(x,y);scrollFrame=requestAnimationFrame(nfScrollDuringDrag);
+  }
+
+  const oldBeginLasso=beginLasso;
+  beginLasso=function(e){
+    oldBeginLasso(e);
+    if(lassoMode==='move'&&lassoSelected.length){
+      nfStartDrag(i,e.clientX,e.clientY);
+      dragging.anchor=pos(e);
+      dragging.snapshots=lassoMoveSnapshot.map(s=>JSON.parse(s));
+      dragging.items=[...lassoSelected];
+    }else nfClearDrag();
+    nfUpdateDock();
+  };
+  const oldMoveLasso=moveLasso;
+  moveLasso=function(e){
+    oldMoveLasso(e);
+    if(dragging&&e.pointerId===lassoPointer)nfUpdateDrag(e.clientX,e.clientY);
+  };
+  const oldFinishLasso=finishLasso;
+  finishLasso=function(e){
+    const drag=dragging;
+    const source=i;
+    const target=drag?nfTargetAt(e.clientX,e.clientY):null;
+    if(drag&&lassoMode==='move'&&lassoMoved&&target!==null&&target!==source){
+      e.preventDefault();
+      const id=lassoPointer;
+      nfClearDrag();
+      lassoPointer=null;lassoMode='';lassoPath=[];lassoLast=null;strokeRect=null;
+      try{if(c.hasPointerCapture(id))c.releasePointerCapture(id)}catch{}
+      const moved=nfTransfer(drag.items,target,drag.snapshots,drag.anchor,{x:e.clientX,y:e.clientY});
+      if(!moved){restoreLassoSnapshots(drag.items,drag.snapshots);render();}
+      nfUpdateDock();
+      return;
+    }
+    nfClearDrag();
+    oldFinishLasso(e);
+    nfUpdateDock();
+  };
+
+  // Los textos que se mueven desde su recuadro también pueden pasar a otra hoja.
+  nfTextFrame.addEventListener('pointerdown',e=>{
+    if(nfBoxGesture?.pointerId===e.pointerId&&nfBoxGesture.mode==='move')nfStartDrag(i,e.clientX,e.clientY);
+  });
+  nfTextFrame.addEventListener('pointermove',e=>{
+    if(dragging&&nfBoxGesture?.pointerId===e.pointerId&&nfBoxGesture.mode==='move')nfUpdateDrag(e.clientX,e.clientY);
+  });
+  nfTextFrame.addEventListener('pointerup',e=>{
+    const gesture=nfBoxGesture;
+    const target=dragging?nfTargetAt(e.clientX,e.clientY):null;
+    nfClearDrag();
+    if(!gesture||gesture.pointerId!==e.pointerId||gesture.mode!=='move'||target===null||target===i)return;
+    // Captura antes del handler original: no generar una segunda transformación.
+    e.preventDefault();e.stopImmediatePropagation();
+    const item=gesture.item,snapshot=JSON.parse(gesture.snapshot);
+    const start=nfPointOnPage(i,gesture.x,gesture.y);
+    nfBoxGesture=null;
+    try{if(nfTextFrame.hasPointerCapture(e.pointerId))nfTextFrame.releasePointerCapture(e.pointerId)}catch{}
+    nfTransfer([item],target,[snapshot],start,{x:e.clientX,y:e.clientY});
+  },true);
+  nfTextFrame.addEventListener('pointercancel',nfClearDrag,true);
+
+  // Deshacer y rehacer de los nuevos movimientos y eliminaciones.
+  function restoreOperation(op,redoAction){
+    if(!b||op.book!==b)return;
+    if(op.type==='move'){
+      if(redoAction){removeItems(op.source,op.items);restoreLassoSnapshots(op.items,op.after);op.target.items.push(...op.items);}
+      else{removeItems(op.target,op.items);restoreLassoSnapshots(op.items,op.before);restoreAtIndices(op.source,op.items,op.indices);}
+    }else if(op.type==='delete'){
+      if(redoAction)removeItems(op.source,op.items);
+      else restoreAtIndices(op.source,op.items,op.indices);
+    }
+    persist();
+    const targetPage=redoAction&&op.type==='move'?op.target:op.source;
+    const idx=b.pages.indexOf(targetPage);
+    if(idx>=0)onPageChanged(idx);else{clearLasso();render();refreshPreviews();}
+  }
+  const previousUndo=undo,previousRedo=redo;
+  undo=function(){
+    if(crossHistory.length){const action=crossHistory.pop();crossRedo.push(action);restoreOperation(action,false);return;}
+    internalSave=true;try{previousUndo();}finally{internalSave=false;}
+  };
+  redo=function(){
+    if(crossRedo.length){const action=crossRedo.pop();crossHistory.push(action);restoreOperation(action,true);return;}
+    internalSave=true;try{previousRedo();}finally{internalSave=false;}
+  };
+  // Evitar mostrar botones de lazo al cambiar de cuaderno.
+  const previousCloseBook=closeBook;
+  closeBook=function(){nfClearDrag();crossHistory=[];crossRedo=[];clearLasso();previousCloseBook();};
+  nfUpdateDock();
+})();
+
 </script>
 </body></html>

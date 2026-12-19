@@ -1,0 +1,27 @@
+{
+  "id": "/NotesFer/",
+  "name": "NotesFer",
+  "short_name": "NotesFer",
+  "description": "Mis cuadernos digitales y notas manuscritas.",
+  "start_url": "/NotesFer/",
+  "scope": "/NotesFer/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

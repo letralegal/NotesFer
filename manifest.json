@@ -6,9 +6,9 @@
   "start_url": "/NotesFer/",
   "scope": "/NotesFer/",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "orientation": "portrait",
+  "background_color": "#f4f1eb",
+  "theme_color": "#f4f1eb",
   "lang": "es",
   "icons": [
     {

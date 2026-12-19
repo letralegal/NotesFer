@@ -1209,7 +1209,7 @@ $('nameInput').addEventListener('input',()=>nfCoverTitle($('coverBigPreview'),$(
 let nfSelectedText=null,nfTextGesture=null,nfBoxGesture=null;
 const nfTextFrame=document.createElement('div');nfTextFrame.id='nf-text-frame';nfTextFrame.hidden=true;
 nfTextFrame.setAttribute('aria-label','Recuadro para mover y redimensionar texto');
-nfTextFrame.innerHTML='<div class="nf-frame-controls"><button type="button" data-nf-edit>✎ Fuente y texto</button><button type="button" data-nf-close aria-label="Cerrar selección">✕</button></div><span class="nf-frame-handle width" data-nf-handle="width" title="Cambiar ancho">↔</span><span class="nf-frame-handle corner" data-nf-handle="corner" title="Cambiar tamaño de letra">↘</span><span class="nf-frame-hint">Arrastra para mover · ↔ ancho · ↘ tamaño</span>';
+nfTextFrame.innerHTML='<div class="nf-frame-controls"><button type="button" data-nf-edit>✎ Fuente y texto</button><button type="button" data-nf-close aria-label="Eliminar texto seleccionado" title="Eliminar texto seleccionado">✕</button></div><span class="nf-frame-handle width" data-nf-handle="width" title="Cambiar ancho">↔</span><span class="nf-frame-handle corner" data-nf-handle="corner" title="Cambiar tamaño de letra">↘</span><span class="nf-frame-hint">Arrastra para mover · ↔ ancho · ↘ tamaño</span>';
 pageStage.appendChild(nfTextFrame);
 function nfTextSource(item){return String(item.rawText??item.text??(item.lines||[]).join(' '))}
 function nfFindText(p){
@@ -1260,7 +1260,7 @@ const nfV10Refresh=refresh;
 refresh=function(){nfHideTextFrame();nfV10Refresh()};
 
 nfTextFrame.querySelector('[data-nf-edit]').addEventListener('click',e=>{e.stopPropagation();if(nfSelectedText)openTextFormat(nfSelectedText)});
-nfTextFrame.querySelector('[data-nf-close]').addEventListener('click',e=>{e.stopPropagation();nfHideTextFrame()});
+
 nfTextFrame.addEventListener('contextmenu',e=>{e.preventDefault();if(nfSelectedText)openTextFormat(nfSelectedText)});
 function nfRememberTransform(item,before){
  if(!b||!pg().items.includes(item))return;
@@ -1481,6 +1481,18 @@ library();
     persistChange({type:'delete',book:b,source,items,indices});
     clearLasso();render();refreshPreviews();
   }
+  nfTextFrame.querySelector('[data-nf-close]').addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!b||!nfSelectedText)return;
+    const source=pg(), item=nfSelectedText;
+    const index=source.items.indexOf(item);
+    if(index<0){nfHideTextFrame();return;}
+    flushSave();
+    removeItems(source,[item]);
+    nfHideTextFrame();
+    persistChange({type:'delete',book:b,source,items:[item],indices:[index]});
+    clearLasso();render();refreshPreviews();
+  });
   dock.querySelector('#nf-sel-delete').addEventListener('click',deleteLassoSelected);
   dock.querySelector('#nf-sel-cancel').addEventListener('click',clearLasso);
 
